@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайна Древнего Египта — интерактивный квест по технологии</title>
+<style>
+:root{
+  --ink:#2b2118; --sand:#f4e7cd; --sand2:#eaddbd; --gold:#c9962b; --gold2:#e5c069;
+  --blue:#14283f; --blue2:#1f3a5f; --teal:#1f6f6b; --terra:#b5502f; --ok:#3d7d3f; --bad:#a8352c;
+  --light:#f8f1e2;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:"PT Sans",Arial,sans-serif; color:var(--ink);
+  background:linear-gradient(180deg,#0e1f33 0%,#16304b 55%,#1c3d54 100%);
+  min-height:100vh; font-size:17px; line-height:1.5;
+}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;}
+.wrap{max-width:880px; margin:0 auto; padding:24px 16px 60px;}
+.screen{display:none; animation:fadein .45s ease;}
+.screen.active{display:block;}
+@keyframes fadein{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion: reduce){ .screen{animation:none;} .card,.btn,.item{transition:none;} }
+/* верхняя планка */
+.topbar{display:flex; justify-content:space-between; align-items:center; gap:12px;
+  background:var(--blue); border-bottom:3px solid var(--gold); color:var(--light);
+  padding:10px 18px; margin:-24px -16px 24px;}
+.topbar b{font-family:Georgia,serif; letter-spacing:.4px; font-size:18px;}
+.score-chip{background:var(--gold); color:#201609; font-weight:bold; border-radius:20px; padding:4px 14px; white-space:nowrap;}
+.ornament{height:10px; background:
+  repeating-linear-gradient(135deg,var(--gold) 0 14px,transparent 14px 28px); opacity:.55;
+  border-radius:6px; margin:14px 0;}
+/* панели */
+.card{background:var(--sand); border:2px solid var(--gold); border-radius:14px;
+  padding:26px 28px; box-shadow:0 10px 28px rgba(0,0,0,.35); margin-bottom:18px;}
+.card h2{color:#7a4a12; margin-bottom:8px; font-size:26px;}
+.card p{margin-bottom:10px;}
+.muted{color:#6b5b43; font-size:14.5px;}
+.btn{
+  display:inline-block; background:var(--terra); color:#fff; border:none; cursor:pointer;
+  font-family:inherit; font-size:17px; font-weight:bold; padding:12px 26px; border-radius:10px;
+  border-bottom:4px solid #7d3a20; transition:transform .12s, background .15s, box-shadow .15s;
+}
+.btn:hover{background:#c96338; transform:translateY(-2px); box-shadow:0 6px 14px rgba(0,0,0,.3);}
+.btn:active{transform:translateY(1px);}
+.btn.gold{background:var(--gold); border-bottom-color:#8f6a17; color:#241a08;}
+.btn.gold:hover{background:#d9a838;}
+.btn.ghost{background:transparent; color:var(--sand); border:2px solid var(--gold); border-bottom-width:3px;}
+.btn.ghost:hover{background:rgba(229,192,105,.15);}
+.btn:focus-visible,.item:focus-visible,.opt:focus-visible,.term:focus-visible,.def:focus-visible{
+  outline:3px solid var(--gold2); outline-offset:2px;}
+.btn:disabled{opacity:.55; cursor:default; transform:none;}
+.center{text-align:center;}
+input[type=text]{font-family:inherit; font-size:17px; padding:10px 14px; border:2px solid var(--gold);
+  border-radius:8px; background:var(--light); width:280px; max-width:100%;}
+/* карта станций */
+.map{display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:16px;}
+@media(max-width:640px){.map{grid-template-columns:1fr;}}
+.station-card{display:flex; gap:14px; align-items:center; background:var(--sand);
+  border:2px solid var(--gold); border-radius:12px; padding:16px 18px; cursor:pointer;
+  transition:transform .15s, box-shadow .15s; text-align:left; font-family:inherit; font-size:16px; width:100%;}
+.station-card:hover:not(.locked){transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.35);}
+.station-card.locked{opacity:.5; cursor:not-allowed; filter:grayscale(.6);}
+.station-card.done{border-color:var(--ok); background:#e9efdd;}
+.station-card .num{flex:0 0 52px; height:52px;}
+.station-card h3{font-size:18px; margin-bottom:3px; color:#7a4a12;}
+.st-badge{font-size:13px; color:#8a6a30;}
+/* викторина */
+.qhead{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
+.qtag{background:var(--blue2); color:var(--light); padding:4px 12px; border-radius:16px; font-size:14px;}
+.progress{height:10px; background:var(--sand2); border-radius:6px; overflow:hidden; margin:14px 0;}
+.progress i{display:block; height:100%; background:linear-gradient(90deg,var(--gold),var(--terra)); transition:width .4s;}
+.qtext{font-size:19px; font-family:Georgia,serif; margin:12px 0 16px;}
+.answers{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
+@media(max-width:560px){.answers{grid-template-columns:1fr;}}
+.ansbtn{font-family:inherit; font-size:17px; font-weight:bold; padding:14px; border-radius:10px; cursor:pointer;
+  border:2px solid var(--blue2); background:var(--light); color:var(--blue2); transition:all .15s;}
+.ansbtn:hover{background:#e8f0fa; transform:translateY(-2px);}
+.ansbtn.right{background:var(--ok); color:#fff; border-color:#2c5a2e;}
+.ansbtn.wrong{background:var(--bad); color:#fff; border-color:#7c221c;}
+.why{background:#fdf7ea; border-left:5px solid var(--gold); padding:10px 14px; border-radius:0 8px 8px 0; margin-top:14px; display:none;}
+.why.show{display:block;}
+/* собери костюм */
+.items{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:14px 0;}
+.item{background:var(--light); border:2px solid #cbb98f; border-radius:10px; padding:12px 8px;
+  text-align:center; cursor:pointer; font-weight:bold; font-size:15px; transition:all .15s; user-select:none;}
+.item svg{display:block; margin:0 auto 6px;}
+.item:hover{border-color:var(--terra); transform:translateY(-2px);}
+.item.sel{background:#fdeec6; border-color:var(--gold); box-shadow:inset 0 0 0 2px var(--gold);}
+.item.good{background:#e2efdc; border-color:var(--ok);}
+.item.bad{background:#f6dedb; border-color:var(--bad);}
+/* сопоставление */
+.match-zone{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
+@media(max-width:560px){.match-zone{grid-template-columns:1fr;}}
+.term,.def{padding:11px 13px; border-radius:9px; cursor:pointer; font-size:15.5px; background:var(--light);
+  border:2px solid #cbb98f; transition:all .15s; text-align:left; font-family:inherit;}
+.term{font-weight:bold;}
+.term.sel{background:#fdeec6; border-color:var(--terra); box-shadow:inset 0 0 0 2px var(--gold);}
+.term.paired,.def.paired{background:#e2efdc; border-color:var(--ok); cursor:default; opacity:.85;}
+.shake{animation:shake .35s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+/* загадки */
+.riddle{font-family:Georgia,serif; font-size:18px; font-style:italic; background:#fdf7ea;
+  border:2px dashed var(--gold); border-radius:10px; padding:14px 18px; margin-bottom:16px;}
+.opts{display:grid; gap:10px;}
+.opt{font-family:inherit; font-size:16.5px; text-align:left; padding:12px 16px; border-radius:9px; cursor:pointer;
+  background:var(--light); border:2px solid #cbb98f; transition:all .15s;}
+.opt:hover{border-color:var(--terra); transform:translateX(4px);}
+.opt.right{background:var(--ok); color:#fff;}
+.opt.wrong{background:var(--bad); color:#fff;}
+/* финал */
+.rank{font-family:Georgia,serif; font-size:30px; color:#7a4a12; text-align:center; margin:10px 0;}
+.big-score{font-size:44px; font-weight:bold; text-align:center; color:var(--terra);}
+.meter{max-width:420px; margin:14px auto;}
+.stars{display:flex; justify-content:center; gap:8px; font-size:26px; margin:8px 0 2px;}
+.hw{background:#fdf7ea; border:2px solid var(--gold); border-radius:12px; padding:16px 20px; margin-top:18px;}
+.hw h3{color:#7a4a12; margin-bottom:8px;}
+ul.pts{margin:8px 0 8px 22px;}
+ul.pts li{margin-bottom:6px;}
+.footer-note{color:#9db1c4; font-size:13px; text-align:center; margin-top:26px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ЭКРАН 1. Титульный -->
+<section id="screen-intro" class="screen active">
+  <div class="card center">
+    <svg width="86" height="86" viewBox="0 0 100 100" aria-hidden="true">
+      <polygon points="50,10 90,86 10,86" fill="#e5c069" stroke="#c9962b" stroke-width="3"/>
+      <polygon points="50,10 68,86 50,86" fill="#c9962b"/>
+      <circle cx="50" cy="38" r="5" fill="#14283f"/>
+      <rect x="30" y="86" width="40" height="5" fill="#b5502f"/>
+    </svg>
+    <h1 style="color:#e5c069; font-size:34px; margin:6px 0 4px;">Тайна Древнего Египта</h1>
+    <p style="color:#9a6a20; font-size:19px; font-weight:bold;">Интерактивный квест по истории костюма</p>
+    <div class="ornament"></div>
+    <div style="text-align:left;">
+      <p>Дорогой путешественник! Ты совершишь прыжок почти на <b>3,5 тысячи лет</b> назад — во времена, когда
+      над Нилом строились пирамиды, а мода измерялась складками на льняной ткани.</p>
+      <p>Тебя ждут <b>4 станции</b>: сундук фараона, гардероб знатной египтянки, лексикон писца и загадки пирамиды.
+      За каждый верный ответ начисляются очки. Собери достаточную сумму — и получи звание при дворе фараона.</p>
+      <p class="muted">Правила простые: отвечай честно, подсказки только по клику, спешить не обязательно.</p>
+    </div>
+    <p style="margin-top:14px;"><label for="pname">Впиши своё имя (по желанию):</label></p>
+    <p><input type="text" id="pname" placeholder="Например, Нефертити" maxlength="20"></p>
+    <p style="margin-top:16px;"><button class="btn gold" id="start" onclick="startGame()">Начать путешествие</button></p>
+  </div>
+</section>
+
+<!-- ЭКРАН 2. Карта -->
+<section id="screen-map" class="screen">
+  <div class="card">
+    <h2>Карта пути</h2>
+    <p>Проходи станции по порядку — следующая открывается после того, как закрыта предыдущая.
+    Очки копятся на твоём счёте: <b id="mapScore">0</b> из 215 возможных.</p>
+    <div class="progress"><i id="mapBar" style="width:0%"></i></div>
+    <div class="map">
+      <button class="station-card" id="st0" onclick="openStation(0)">
+        <svg class="num" viewBox="0 0 52 52" aria-hidden="true"><rect x="4" y="14" width="44" height="30" rx="4" fill="#c9962b" stroke="#7a4a12" stroke-width="2"/><rect x="8" y="18" width="36" height="8" fill="#8f6a17"/><circle cx="26" cy="31" r="4" fill="#f4e7cd" stroke="#7a4a12" stroke-width="1.5"/></svg>
+        <span><span class="st-badge">Станция 1</span><h3>Сундук фараона</h3><span class="st-badge">верно / неверно — 8 вопросов</span></span>
+      </button>
+      <button class="station-card locked" id="st1" onclick="openStation(1)">
+        <svg class="num" viewBox="0 0 52 52" aria-hidden="true"><path d="M8 30 L26 8 L44 30 Z" fill="#e5c069" stroke="#7a4a12" stroke-width="2"/><path d="M26 8 L26 30 L44 30 Z" fill="#c9962b"/><path d="M14 38 Q26 44 38 38 L38 44 L14 44 Z" fill="#1f6f6b"/></svg>
+        <span><span class="st-badge">Станция 2</span><h3>Гардероб египтянки</h3><span class="st-badge">собери костюм — 10 вещей</span></span>
+      </button>
+      <button class="station-card locked" id="st2" onclick="openStation(2)">
+        <svg class="num" viewBox="0 0 52 52" aria-hidden="true"><rect x="10" y="6" width="32" height="40" rx="3" fill="#f4e7cd" stroke="#7a4a12" stroke-width="2"/><line x1="16" y1="14" x2="36" y2="14" stroke="#7a4a12" stroke-width="2"/><line x1="16" y1="21" x2="36" y2="21" stroke="#7a4a12" stroke-width="2"/><line x1="16" y1="28" x2="30" y2="28" stroke="#b5502f" stroke-width="2"/><line x1="16" y1="35" x2="33" y2="35" stroke="#b5502f" stroke-width="2"/></svg>
+        <span><span class="st-badge">Станция 3</span><h3>Лексикон писца</h3><span class="st-badge">сопоставь 6 терминов</span></span>
+      </button>
+      <button class="station-card locked" id="st3" onclick="openStation(3)">
+        <svg class="num" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 6 L46 46 L6 46 Z" fill="#c9962b" stroke="#7a4a12" stroke-width="2"/><path d="M26 20 L36 44 L16 44 Z" fill="#14283f"/><circle cx="26" cy="33" r="3.5" fill="#e5c069"/></svg>
+        <span><span class="st-badge">Станция 4</span><h3>Загадки пирамиды</h3><span class="st-badge">4 загадки на смекалку</span></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- СТАНЦИЯ 1 -->
+<section id="station1" class="screen">
+  <div class="card">
+    <div class="qhead"><h2>Станция 1. Сундук фараона</h2><span class="qtag" id="q1count">Вопрос 1 из 8</span></div>
+    <div class="progress"><i id="q1bar" style="width:0%"></i></div>
+    <p class="qtext" id="q1text"></p>
+    <div class="answers">
+      <button class="ansbtn" id="q1true" onclick="answerTF(true)">Это верно</button>
+      <button class="ansbtn" id="q1false" onclick="answerTF(false)">Это неверно</button>
+    </div>
+    <div class="why" id="q1why"></div>
+    <p class="center" style="margin-top:16px;"><button class="btn gold" id="q1next" onclick="nextTF()" style="display:none;">Дальше</button></p>
+  </div>
+</section>
+
+<!-- СТАНЦИЯ 2 -->
+<section id="station2" class="screen">
+  <div class="card">
+    <h2>Станция 2. Гардероб знатной египтянки</h2>
+    <p>В сундуке перепутаны вещи из разных эпох и стран. Отметь <b>только 5</b> предметов,
+    которые действительно носила знатная египтянка эпохи Нового царства, и нажми «Проверить».
+    За каждый угаданный предмет — 3 очка.</p>
+    <div class="items" id="st2items"></div>
+    <p class="center">
+      <button class="btn gold" id="st2check" onclick="checkWardrobe()">Проверить</button>
+      <button class="btn ghost" onclick="showScreen('screen-map')">На карту</button>
+    </p>
+    <div class="why" id="st2why"></div>
+  </div>
+</section>
+
+<!-- СТАНЦИЯ 3 -->
+<section id="station3" class="screen">
+  <div class="card">
+    <h2>Станция 3. Лексикон писца</h2>
+    <p>Писец перемешал свитки! Сначала щёлкни по <b>термину</b> слева, затем — по его <b>описанию</b> справа.
+    Правильная пара склеивается. За каждую пару — 10 очков.</p>
+    <div class="match-zone" id="st3zone"></div>
+    <p class="center" style="margin-top:16px;"><button class="btn ghost" onclick="showScreen('screen-map')">На карту</button></p>
+  </div>
+</section>
+
+<!-- СТАНЦИЯ 4 -->
+<section id="station4" class="screen">
+  <div class="card">
+    <div class="qhead"><h2>Станция 4. Загадки пирамиды</h2><span class="qtag" id="q4count">Загадка 1 из 4</span></div>
+    <div class="progress"><i id="q4bar" style="width:0%"></i></div>
+    <p class="qtext" style="margin-bottom:8px;">Внутри пирамиды остались надписи-загадки. Отгадай, о чём речь:</p>
+    <div class="riddle" id="q4riddle"></div>
+    <div class="opts" id="q4opts"></div>
+    <div class="why" id="q4why"></div>
+    <p class="center" style="margin-top:16px;"><button class="btn gold" id="q4next" onclick="nextRiddle()" style="display:none;">Дальше</button></p>
+  </div>
+</section>
+
+<!-- ФИНАЛ -->
+<section id="screen-final" class="screen">
+  <div class="card center">
+    <h2>Путешествие завершено!</h2>
+    <p id="finHello" class="muted"></p>
+    <div class="stars" id="finStars"></div>
+    <div class="rank" id="finRank"></div>
+    <div class="big-score" id="finScore"></div>
+    <div class="meter"><div class="progress"><i id="finBar" style="width:0%"></i></div>
+    <p class="muted">215 — максимальное число очков</p></div>
+    <div class="hw" style="text-align:left;">
+      <h3>Домашнее задание</h3>
+      <ul class="pts">
+        <li>Составь «карточку костюма»: на листе А4 нарисуй костюм знатной египтянки (или найди и вклей изображение) и подпиши не менее 5 элементов костюма.</li>
+        <li>Придумай один вопрос для соседа по классу — он попадёт в нашу копилку вопросов на следующем уроке.</li>
+        <li>По желанию — бонус: найди, какой египетский элемент костюма «дожил» до наших дней в современной моде, и подготовь один пример.</li>
+      </ul>
+    </div>
+    <p style="margin-top:18px;"><button class="btn gold" onclick="location.reload()">Пройти заново</button></p>
+  </div>
+</section>
+
+<p class="footer-note">Цифровой образовательный ресурс к уроку технологии «Костюм Древнего Египта», 7 класс</p>
+</div>
+
+<script>
+"use strict";
+var SCORE = 0;
+var done = [false,false,false,false];
+var unlocked = [true,false,false,false];
+var pname = "";
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  var el = document.getElementById(id);
+  el.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function addScore(n){ SCORE += n; document.getElementById('mapScore').textContent = SCORE; }
+
+function startGame(){
+  var inp = document.getElementById('pname');
+  pname = inp.value.trim();
+  showScreen('screen-map');
+}
+
+function refreshMap(){
+  for(var i=0;i<4;i++){
+    var card = document.getElementById('st'+i);
+    card.classList.remove('locked','done');
+    if(done[i]) card.classList.add('done');
+    else if(!unlocked[i]) card.classList.add('locked');
+  }
+}
+function openStation(i){
+  if(i>0 && !unlocked[i]) return;
+  showScreen('station'+(i+1));
+  if(i === 2) renderMatch();
+}
+
+/* ===== Станция 1: верно/неверно ===== */
+var quizTF = [
+  {t:"Главный материал для одежды древних египтян — лён.", a:true, w:"Верно! Египетский лён был так тонок, что его называли «тканью воздуха» и «царским льном»."},
+  {t:"Калазирис — это головной убор.", a:false, w:"Неверно. Калазирис — узкое платье до щиколоток на одной или двух бретельках, его носили женщины всех сословий."},
+  {t:"Количество складок на одежде указывало на статус: чем больше складок, тем богаче человек.", a:true, w:"Верно! Плиссировку складками делали при помощи специальных деревянных досок с желобками."},
+  {t:"Жрецам в храмах разрешалось служить в шерстяной одежде.", a:false, w:"Неверно. Шерсть считалась «нечистой», и в священных местах её носить строго запрещалось."},
+  {t:"Ускх — широкий воротник-ожерелье, символ солнечного диска.", a:true, w:"Верно! Царское золотое ускх могло весить несколько килограммов и служило почётной наградой."},
+  {t:"Все жители Египта, включая крестьян, ходили в сандалиях.", a:false, w:"Неверно. Чаще всего ходили босиком, а сандалии были роскошью — их носила в основном знать."},
+  {t:"Египтяне носили парики даже тогда, когда у них были собственные волосы.", a:true, w:"Верно! Парики сбривали ради чистоты и гигиены, а их форма и материал показывали положение хозяина."},
+  {t:"Траурным цветом в Египте считался белый.", a:false, w:"Неверно. Траурным считался голубой цвет, а самым любимым и распространённым — как раз белый."}
+];
+var tfIdx = 0, tfCorrect = 0, tfAnswered = false;
+
+function renderTF(){
+  var q = quizTF[tfIdx];
+  document.getElementById('q1count').textContent = 'Вопрос ' + (tfIdx+1) + ' из 8';
+  document.getElementById('q1bar').style.width = (tfIdx/8*100) + '%';
+  document.getElementById('q1text').textContent = q.t;
+  document.getElementById('q1why').classList.remove('show');
+  document.getElementById('q1why').textContent = '';
+  document.getElementById('q1next').style.display = 'none';
+  var b1 = document.getElementById('q1true'), b2 = document.getElementById('q1false');
+  b1.disabled = false; b2.disabled = false;
+  b1.className = 'ansbtn'; b2.className = 'ansbtn';
+  tfAnswered = false;
+}
+function answerTF(val){
+  if(tfAnswered) return;
+  tfAnswered = true;
+  var q = quizTF[tfIdx];
+  var b1 = document.getElementById('q1true'), b2 = document.getElementById('q1false');
+  b1.disabled = true; b2.disabled = true;
+  var rightBtn = q.a ? b1 : b2, wrongBtn = q.a ? b2 : b1;
+  rightBtn.classList.add('right');
+  if(val !== q.a) wrongBtn.classList.add('wrong');
+  else tfCorrect++;
+  var why = document.getElementById('q1why');
+  why.textContent = (val===q.a ? '+10 очков. ' : 'Увы, мимо. ') + q.w;
+  why.classList.add('show');
+  document.getElementById('q1next').style.display = '';
+}
+function nextTF(){
+  tfIdx++;
+  if(tfIdx < quizTF.length){ renderTF(); }
+  else{
+    addScore(tfCorrect*10);
+    done[0] = true; unlocked[1] = true; refreshMap();
+    document.getElementById('q1bar').style.width = '100%';
+    document.getElementById('q1text').textContent = 'Сундук закрыт! Правильных ответов: ' + tfCorrect + ' из 8. Начислено ' + (tfCorrect*10) + ' очков.';
+    document.getElementById('q1count').textContent = 'Станция пройдена';
+    document.getElementById('q1true').style.display='none';
+    document.getElementById('q1false').style.display='none';
+    document.getElementById('q1next').textContent = 'На карту';
+    document.getElementById('q1next').onclick = function(){ showScreen('screen-map'); };
+  }
+}
+
+/* ===== Станция 2: гардероб ===== */
+var wardrobe = [
+  {n:"Калазирис", good:true},
+  {n:"Ускх (воротник)", good:true},
+  {n:"Браслеты на руках и ногах", good:true},
+  {n:"Пояс из золотых пластин", good:true},
+  {n:"Сандалии", good:true},
+  {n:"Шлем", good:false},
+  {n:"Корсет", good:false},
+  {n:"Камзол", good:false},
+  {n:"Сапоги на каблуке", good:false},
+  {n:"Кружевной воротник", good:false}
+];
+var st2chosen = {}, st2done = false;
+function renderWardrobe(){
+  var zone = document.getElementById('st2items');
+  zone.innerHTML = '';
+  wardrobe.forEach(function(it, i){
+    var d = document.createElement('div');
+    d.className = 'item'; d.tabIndex = 0; d.setAttribute('role','button');
+    d.textContent = it.n;
+    d.onclick = function(){ if(st2done) return; st2chosen[i] = !st2chosen[i]; d.classList.toggle('sel', st2chosen[i]); };
+    d.onkeydown = function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); d.onclick(); } };
+    zone.appendChild(d);
+  });
+}
+function checkWardrobe(){
+  if(st2done) return;
+  var items = document.getElementById('st2items').children;
+  var right = 0, picked = 0;
+  wardrobe.forEach(function(it, i){
+    if(st2chosen[i]) picked++;
+    if(it.good && st2chosen[i]){ items[i].classList.add('good'); right++; }
+    else if(st2chosen[i]) items[i].classList.add('bad');
+  });
+  st2done = true;
+  addScore(right*3);
+  var why = document.getElementById('st2why');
+  why.innerHTML = '<b>Проверено!</b> Угадано предметов: ' + right + ' из 5 (+3 очка за каждый). Калазирис держался на бретельках и был у всех женщин — отличалась лишь ткань и отделка, а обувь больше берегли, чем носили.';
+  why.classList.add('show');
+  document.getElementById('st2check').textContent = 'На карту';
+  document.getElementById('st2check').onclick = function(){ done[1]=true; unlocked[2]=true; refreshMap(); showScreen('screen-map'); };
+}
+
+/* ===== Станция 3: сопоставление ===== */
+var pairs = [
+  {t:"Калазирис", d:"Узкое платье до щиколоток на одной или двух бретельках"},
+  {t:"Схенти", d:"Набедренная повязка — основная мужская одежда"},
+  {t:"Ускх", d:"Широкий воротник-ожерелье в форме разомкнутого круга"},
+  {t:"Клафт", d:"Полосатый платок-головной убор, который повязывали поверх парика"},
+  {t:"Плиссировка", d:"Мелкие складки-заутюжки на ткани, признак богатства"},
+  {t:"Урей", d:"Золотое изображение кобры на короне и диадеме фараона"}
+];
+var selTerm = null, matched = 0, st3started = false;
+function renderMatch(){
+  if(st3started) return;
+  st3started = true;
+  var zone = document.getElementById('st3zone');
+  zone.innerHTML = '';
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=a[i]; a[i]=a[j]; a[j]=tmp; } return a; }
+  var terms = shuffle(pairs.map(function(p,i){ return {txt:p.t, i:i}; }));
+  var defs = shuffle(pairs.map(function(p,i){ return {txt:p.d, i:i}; }));
+  var tcol = document.createElement('div'); var dcol = document.createElement('div');
+  tcol.style.display = 'grid'; tcol.style.gap = '10px';
+  dcol.style.display = 'grid'; dcol.style.gap = '10px';
+  terms.forEach(function(o){
+    var b = document.createElement('button');
+    b.className='term'; b.textContent=o.txt; b.setAttribute('data-i', o.i);
+    b.onclick = function(){ if(b.classList.contains('paired')) return; selectTerm(b); };
+    tcol.appendChild(b);
+  });
+  defs.forEach(function(o){
+    var b = document.createElement('button');
+    b.className='def'; b.textContent=o.txt; b.setAttribute('data-i', o.i);
+    b.onclick = function(){ if(b.classList.contains('paired')) return; tryMatch(b); };
+    dcol.appendChild(b);
+  });
+  zone.appendChild(tcol); zone.appendChild(dcol);
+}
+function selectTerm(btn){
+  if(selTerm) selTerm.classList.remove('sel');
+  selTerm = btn; selTerm.classList.add('sel');
+}
+function tryMatch(defBtn){
+  if(!selTerm) return;
+  if(selTerm.getAttribute('data-i') === defBtn.getAttribute('data-i')){
+    selTerm.classList.remove('sel'); selTerm.classList.add('paired'); defBtn.classList.add('paired');
+    selTerm.disabled = true; defBtn.disabled = true;
+    matched++; addScore(10);
+    if(matched === pairs.length){
+      done[2] = true; unlocked[3] = true; refreshMap();
+      var note = document.createElement('p');
+      note.style.marginTop = '12px'; note.style.fontWeight = 'bold';
+      note.textContent = 'Все свитки на месте! +60 очков. Впереди — последняя станция.';
+      document.getElementById('st3zone').appendChild(note);
+    }
+  } else {
+    defBtn.classList.add('shake');
+    setTimeout(function(){ defBtn.classList.remove('shake'); }, 400);
+  }
+  selTerm.classList.remove('sel'); selTerm = null;
+}
+
+/* ===== Станция 4: загадки ===== */
+var riddles = [
+  {r:"Меня держат одна или две бретельки, я облегаю тело и спускаюсь до самых лодыжек. Ношу меня даже рабыня, но у жены фараона я из «ткани воздуха».", opts:["Калазирис","Клафт","Шенти"], a:0, w:"Калазирис — древнейшая женская одежда Египта, одинаковая по крою для всех сословий."},
+  {r:"Я круг, но разомкнутый на спине. На груди я — целое солнце из рядов бусин, а весить могу несколько килограммов.", opts:["Урей","Ускх","Анкх"], a:1, w:"Ускх, воротник-ожерелье, символизировал солнечный диск и служил почётной наградой."},
+  {r:"Все мужчины Египта брились налысо, но без меня знатный человек на улицу не выходил. По моему виду судили о положении хозяина.", opts:["Парижский плащ","Парик","Борода фараона"], a:1, w:"Парики носили даже при собственных волосах — это была ещё и забота о чистоте."},
+  {r:"Чем больше на мне складок, тем богаче хозяин. А чтобы я не помялась, меня сушат на особых досках с желобками.", opts:["Плиссированная ткань","Кожа антилопы","Папирус"], a:0, w:"Плиссировку, мелкие складки, появившуюся в эпоху Среднего царства, укладывали в доски с желобками."}
+];
+var rIdx = 0, rCorrect = 0, rAnswered = false;
+function renderRiddle(){
+  var r = riddles[rIdx];
+  document.getElementById('q4count').textContent = 'Загадка ' + (rIdx+1) + ' из 4';
+  document.getElementById('q4bar').style.width = (rIdx/4*100) + '%';
+  document.getElementById('q4riddle').textContent = '«' + r.r + '»';
+  document.getElementById('q4why').classList.remove('show');
+  document.getElementById('q4next').style.display = 'none';
+  rAnswered = false;
+  var box = document.getElementById('q4opts'); box.innerHTML = '';
+  r.opts.forEach(function(o, i){
+    var b = document.createElement('button');
+    b.className = 'opt'; b.textContent = o;
+    b.onclick = function(){ answerRiddle(i, b); };
+    box.appendChild(b);
+  });
+}
+function answerRiddle(i, btn){
+  if(rAnswered) return;
+  rAnswered = true;
+  var r = riddles[rIdx];
+  var opts = document.getElementById('q4opts').children;
+  for(var k=0;k<opts.length;k++) opts[k].disabled = true;
+  opts[r.a].classList.add('right');
+  if(i === r.a) rCorrect++;
+  else btn.classList.add('wrong');
+  var why = document.getElementById('q4why');
+  why.textContent = (i===r.a ? '+15 очков. ' : 'Не то. ') + r.w;
+  why.classList.add('show');
+  document.getElementById('q4next').style.display = '';
+}
+function nextRiddle(){
+  rIdx++;
+  if(rIdx < riddles.length){ renderRiddle(); }
+  else{
+    addScore(rCorrect*15);
+    done[3] = true; refreshMap();
+    document.getElementById('q4bar').style.width = '100%';
+    document.getElementById('q4riddle').textContent = 'Пирамида отгадана! Правильных ответов: ' + rCorrect + ' из 4. Начислено ' + (rCorrect*15) + ' очков.';
+    document.getElementById('q4count').textContent = 'Станция пройдена';
+    document.getElementById('q4next').textContent = 'Узнать итог';
+    document.getElementById('q4next').onclick = showFinal;
+  }
+}
+
+/* ===== Финал ===== */
+function showFinal(){
+  var rank, stars;
+  if(SCORE >= 180){ rank = 'Советник фараона'; stars = '★★★'; }
+  else if(SCORE >= 120){ rank = 'Жрец моды'; stars = '★★'; }
+  else if(SCORE >= 60){ rank = 'Писец'; stars = '★'; }
+  else { rank = 'Ученик писца'; stars = '☆'; }
+  document.getElementById('finHello').textContent = pname ? ('Отличная работа, ' + pname + '! Смотри, что тебе прислали из дворца:') : 'Путешествие окончено! Смотри, что тебе прислали из дворца:';
+  document.getElementById('finStars').textContent = stars;
+  document.getElementById('finRank').textContent = 'Твоё звание — ' + rank;
+  document.getElementById('finScore').textContent = SCORE + ' очков';
+  document.getElementById('finBar').style.width = Math.min(100, Math.round(SCORE/215*100)) + '%';
+  showScreen('screen-final');
+}
+
+/* мягкое появление нижних блоков */
+if('IntersectionObserver' in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting) e.target.style.opacity = 1; });
+  }, {threshold:.15});
+  document.querySelectorAll('.card').forEach(function(c){ c.style.opacity = 0; c.style.transition = 'opacity .6s'; io.observe(c); });
+  /* первый экран не прячем */
+  document.querySelector('#screen-intro .card').style.opacity = 1;
+}
+
+renderTF(); renderWardrobe(); renderRiddle();
+</script>
+</body>
+</html>

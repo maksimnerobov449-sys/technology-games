@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кулинарная лаборатория — квест «Открываем кафе»</title>
+<style>
+:root{
+  --bg1:#FFF4E6; --bg2:#FFE4CC; --card:#FFFFFF; --ink:#3A2E24;
+  --acc:#E07A5F; --acc-d:#C05F44; --green:#3D5A45; --gold:#F2C14E;
+  --muted:#8A7A6D; --ok:#2E7D32; --bad:#C62828;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Segoe UI',Verdana,Arial,sans-serif;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  color:var(--ink); min-height:100vh;
+}
+#app{max-width:940px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:20px;letter-spacing:.3px}
+.brand small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.progress{flex:1;min-width:160px;height:12px;background:#EADCCB;border-radius:999px;overflow:hidden}
+.progress span{display:block;height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,var(--acc),var(--gold));transition:width .6s ease}
+.score-badge{background:var(--green);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;white-space:nowrap}
+.screen{display:none;animation:fadeIn .45s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:20px;box-shadow:0 10px 26px rgba(58,46,36,.13);padding:24px;margin-bottom:16px}
+h1{font-size:30px;line-height:1.2;margin-bottom:10px}
+h2{font-size:22px;margin-bottom:8px}
+.sub{color:var(--muted);margin-bottom:14px}
+.lead{font-size:16px;line-height:1.55;margin-bottom:14px}
+.btn{display:inline-block;border:0;cursor:pointer;background:var(--acc);color:#fff;
+  font-size:16px;font-weight:700;padding:13px 26px;border-radius:14px;transition:transform .18s, box-shadow .18s;font-family:inherit}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 16px rgba(224,122,95,.35)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.green{background:var(--green)}
+.btn.ghost{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.btn.ghost:hover:not(:disabled){background:#FFF0EA;box-shadow:inset 0 0 0 2px var(--acc)}
+input[type=text]{font-size:16px;padding:12px 16px;border:2px solid #EADCCB;border-radius:12px;width:100%;max-width:420px;font-family:inherit}
+input[type=text]:focus{outline:none;border-color:var(--acc)}
+.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.map-grid{grid-template-columns:1fr}}
+.station{display:flex;flex-direction:column;gap:8px;background:#fff;border-radius:18px;padding:18px;
+  box-shadow:0 8px 20px rgba(58,46,36,.1);border:2px solid transparent;transition:.25s}
+.station.open{border-color:var(--acc)}
+.station.locked{opacity:.5;filter:grayscale(.8)}
+.station.done{border-color:var(--green)}
+.station .ic{font-size:30px}
+.station h3{font-size:18px}
+.station p{font-size:14px;color:var(--muted);flex:1}
+.status{font-size:13px;font-weight:700}
+.q-text{font-size:19px;line-height:1.5;margin:6px 0 16px}
+.q-num{font-weight:700;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:1px}
+.answer-buttons{display:flex;gap:12px;flex-wrap:wrap}
+.feedback{margin-top:14px;padding:14px;border-radius:14px;display:none;line-height:1.5}
+.feedback.show{display:block;animation:fadeIn .3s}
+.feedback.ok{background:#E7F2E9;border-left:5px solid var(--ok)}
+.feedback.no{background:#FBE9E7;border-left:5px solid var(--bad)}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.product{background:#FDF6EC;border:2px solid #F0E2CF;border-radius:14px;padding:12px;cursor:pointer;
+  text-align:center;transition:.18s;user-select:none}
+.product:hover{transform:translateY(-2px);border-color:var(--gold)}
+.product.sel{border-color:var(--acc);background:#FFF0EA;transform:none}
+.product .pn{font-weight:700;font-size:15px}
+.product .pp{font-size:13px;color:var(--muted);margin-top:4px}
+.product .pc{font-size:12px;font-weight:700;margin-top:6px;padding:2px 8px;border-radius:999px;display:inline-block}
+.pc.b{background:#DDEBFF;color:#2456A6}
+.pc.c{background:#FFF3CE;color:#8A6D00}
+.pc.v{background:#E2F2DD;color:#2E7D32}
+.pc.x{background:#F6DCDC;color:#A02020}
+.panel{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{background:#F3E9DC;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
+.chip.on{background:var(--green);color:#fff}
+.budget-line{font-size:17px;font-weight:800;margin-bottom:8px}
+.result-msg{padding:14px;border-radius:14px;display:none;line-height:1.5;margin-top:12px}
+.result-msg.show{display:block;animation:fadeIn .3s}
+.result-msg.ok{background:#E7F2E9;border-left:5px solid var(--ok)}
+.result-msg.no{background:#FBE9E7;border-left:5px solid var(--bad)}
+.seq-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.step{background:#FDF6EC;border:2px solid #F0E2CF;border-radius:14px;padding:14px 16px;cursor:pointer;
+  transition:.18s;display:flex;gap:12px;align-items:flex-start}
+.step:hover{border-color:var(--gold)}
+.step.right{border-color:var(--ok);background:#E7F2E9;cursor:default;opacity:.85}
+.step.shake{animation:shake .4s;border-color:var(--bad)}
+.step .num{min-width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;
+  font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.step.right .num{background:var(--ok)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.serving-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.srv{background:#FDF6EC;border:2px solid #F0E2CF;border-radius:14px;padding:14px 8px;cursor:pointer;text-align:center;transition:.18s;user-select:none}
+.srv:hover{border-color:var(--gold)}
+.srv .ic{font-size:30px;margin-bottom:6px}
+.srv.mark{border-color:var(--acc);background:#FFF0EA}
+.srv.good{border-color:var(--ok);background:#E7F2E9}
+.srv.wrong{border-color:var(--bad);background:#FBE9E7}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:12px 22px;border-radius:12px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.35s;z-index:50;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.back-link{margin-top:6px}
+.final-rank{font-size:26px;font-weight:800;color:var(--acc);margin:10px 0}
+.final-score{font-size:44px;font-weight:800}
+.big-center{text-align:center}
+.task-box{background:#FFF7E8;border-left:5px solid var(--gold);padding:16px;border-radius:12px;line-height:1.6}
+ul.clean{margin:8px 0 8px 20px;line-height:1.6}
+.hint{font-size:14px;color:var(--muted);margin-top:10px}
+.team-tag{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Кулинарная лаборатория<small>квест «Открываем кафе» · технология, 7 класс</small></div>
+    <div class="progress"><span id="barFill"></span></div>
+    <div class="score-badge">Очки: <span id="scoreVal">0</span>/24</div>
+  </header>
+
+  <!-- СТАРТ -->
+  <section id="screen-start" class="screen active">
+    <div class="card">
+      <h1>Открываем кафе «Полезная тарелка»</h1>
+      <p class="lead">Вы — команда молодых поваров, которой доверили открыть новое школьное кафе.
+      Но просто так за плиту не пустят: сначала нужно пройти <b>4 проверки</b> — получить санитарную
+      книжку, собрать полезный завтрак, выстроить работу бутербродного цеха и навести порядок в зале.</p>
+      <p class="lead">За каждую проверку вы получаете очки. Наберёте <b>24 из 24</b> — и кафе официально
+      открывается с вами во главе!</p>
+      <p style="margin-bottom:10px"><b>Введите название вашей команды:</b></p>
+      <input type="text" id="teamName" placeholder="Например: Команда «Витамин»" maxlength="40">
+      <div style="margin-top:16px"><button class="btn" onclick="startGame()">Начать смену!</button></div>
+      <p class="hint">Работает без интернета. Прогресс сохраняется, пока открыта вкладка.</p>
+    </div>
+  </section>
+
+  <!-- КАРТА -->
+  <section id="screen-map" class="screen">
+    <div class="card">
+      <h2>План смены, команда «<span id="teamMap">…</span>»</h2>
+      <p class="sub">Проходите проверки по порядку: каждая следующая открывается после успешной предыдущей.</p>
+      <div class="map-grid" id="mapGrid"></div>
+      <div class="back-link"><button class="btn ghost" onclick="restart()">Начать смену заново</button></div>
+    </div>
+  </section>
+
+  <!-- СТАНЦИЯ 1 -->
+  <section id="screen-s1" class="screen">
+    <div class="card">
+      <p class="q-num">Проверка 1 · Санитарная книжка</p>
+      <h2>Отдел кадров: проверим, готовы ли вы к кухне</h2>
+      <p class="sub">Отвечайте «верно» или «неверно». За каждый правильный ответ — 1 очко.</p>
+      <div id="q1box">
+        <p class="q-text" id="q1text"></p>
+        <div class="answer-buttons">
+          <button class="btn green" onclick="ansS1(true)">Верно</button>
+          <button class="btn ghost" onclick="ansS1(false)" style="color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)">Неверно</button>
+        </div>
+        <div class="feedback" id="q1fb"></div>
+        <div style="margin-top:14px"><button class="btn" id="q1next" style="display:none" onclick="nextQ1()">Дальше</button></div>
+      </div>
+      <div id="q1done" style="display:none">
+        <div class="feedback ok show">Санитарная книжка получена! Вы допущены на кухню. Заработано очков: <b id="q1score">0</b> из 6.</div>
+        <div style="margin-top:14px"><button class="btn" onclick="backToMap()">Вернуться к плану смены</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- СТАНЦИЯ 2 -->
+  <section id="screen-s2" class="screen">
+    <div class="card">
+      <p class="q-num">Проверка 2 · Конструктор</p>
+      <h2>Соберите полезный завтрак</h2>
+      <p class="lead">Шеф-повар поставил задачу: завтрак в нашем кафе должен быть <b>сбалансированным</b>.
+      Выберите продукты так, чтобы:</p>
+      <ul class="clean">
+        <li>был хотя бы один продукт из <b>каждой</b> группы: белки, углеводы, овощи и фрукты;</li>
+        <li>в тарелке было <b>не меньше 4 продуктов</b>;</li>
+        <li>итоговая стоимость не превышала <b>150 рублей</b>;</li>
+        <li>в полезной тарелке <b>не было</b> «пустых калорий» — они ломают весь баланс.</li>
+      </ul>
+      <p class="hint">Подсказка: группы продуктов подписаны на карточках.</p>
+      <div class="products" id="prodGrid"></div>
+      <div class="budget-line">Стоимость: <span id="sumVal">0</span> из 150 ₽</div>
+      <div class="panel">
+        <span class="chip" id="chipB">Белки: нет</span>
+        <span class="chip" id="chipC">Углеводы: нет</span>
+        <span class="chip" id="chipV">Овощи и фрукты: нет</span>
+        <span class="chip" id="chipN">Продуктов: 0 из 4</span>
+      </div>
+      <button class="btn" onclick="checkS2()">Проверить тарелку</button>
+      <div class="result-msg" id="s2msg"></div>
+      <div id="s2done" style="display:none;margin-top:14px">
+        <button class="btn" onclick="backToMap()">Вернуться к плану смены</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- СТАНЦИЯ 3 -->
+  <section id="screen-s3" class="screen">
+    <div class="card">
+      <p class="q-num">Проверка 3 · Бутербродный цех</p>
+      <h2>Выстройте технологию по порядку</h2>
+      <p class="lead">Перед вами шаги приготовления бутерброда — но карточки перемешались.
+      Нажимайте их <b>в правильной технологической последовательности</b>: от подготовки к подаче.
+      За каждый верный шаг +1 очко, каждая лишняя ошибка отнимает 1 очко из этой проверки.</p>
+      <p class="hint">Правильно выбранные шаги уходят вниз, в готовую технологическую карту.</p>
+      <div class="seq-list" id="seqPool"></div>
+      <p style="margin-top:16px;font-weight:700">Технологическая карта бутерброда:</p>
+      <div class="seq-list" id="seqDone"></div>
+      <p class="hint">Ошибок: <span id="triesVal">0</span></p>
+      <div id="s3done" style="display:none;margin-top:8px">
+        <div class="feedback ok show">Цех работает! Технология собрана верно.</div>
+        <div style="margin-top:14px"><button class="btn" onclick="backToMap()">Вернуться к плану смены</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- СТАНЦИЯ 4 -->
+  <section id="screen-s4" class="screen">
+    <div class="card">
+      <p class="q-num">Проверка 4 · Зал и сервировка</p>
+      <h2>Уберите лишнее со стола</h2>
+      <p class="lead">Гости вот-вот придут. На сервировочном столе появились предметы,
+      которых там быть не должно. Нажмите на <b>три лишних предмета</b>, чтобы их убрать.
+      За каждый верно найденный — 2 очка, за ошибку минус 1.</p>
+      <div class="serving-grid" id="srvGrid"></div>
+      <div style="margin-top:16px"><button class="btn" onclick="checkS4()">Убрать лишнее</button></div>
+      <div class="result-msg" id="s4msg"></div>
+      <div id="s4done" style="display:none;margin-top:14px">
+        <button class="btn" onclick="backToMap()">Вернуться к плану смены</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ФИНАЛ -->
+  <section id="screen-final" class="screen">
+    <div class="card big-center">
+      <h1>Кафе «Полезная тарелка» официально открыто!</h1>
+      <div class="final-score"><span id="finScore">0</span>/24</div>
+      <div class="final-rank" id="finRank"></div>
+      <p class="lead" id="finText"></p>
+      <div style="text-align:left" class="task-box">
+        <b>Домашнее задание</b>
+        <ul class="clean">
+          <li>Составьте меню своего дня (завтрак, обед, ужин, перекус) и проверьте по «правилу тарелки»: есть ли в нём белки, углеводы и овощи или фрукты.</li>
+          <li>Запишите по шагам технологию приготовления одного бутерброда. По желанию — приготовьте его и принесите описание результата.</li>
+          <li>Творческое задание: придумайте своё «фирменное» блюдо кафе — название, состав и объяснение, почему оно полезное.</li>
+        </ul>
+      </div>
+      <div style="margin-top:16px"><button class="btn" onclick="restart()">Пройти заново</button></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const S1Q = [
+  {t:"Достаточно сполоснуть руки водой — и можно готовить.", a:false, e:"Руки моют с мылом не менее 20 секунд: на грязных руках бактерии, которые попадают в еду."},
+  {t:"Для сырого мяса и для овощей можно использовать одну и ту же разделочную доску.", a:false, e:"Доски должны быть разными: сырые продукты переносят микробы на готовую еду."},
+  {t:"Во время готовки волосы нужно собрать, а фартук — надеть.", a:true, e:"Так волосы и уличная пыль не попадут в блюда, а одежда останется чистой."},
+  {t:"Пробовать сырой фарш на соль можно, если вы готовите его сами.", a:false, e:"В сыром мясе и фарше могут быть опасные микробы. Пробуют только готовое блюдо."},
+  {t:"Молочные продукты и мясо могут лежать на столе хоть весь день.", a:false, e:"Скоропортящиеся продукты без холодильника хранятся не дольше 1–2 часов, иначе в них размножаются бактерии."},
+  {t:"Кухонные полотенца и салфетки нужно регулярно стирать и менять.", a:true, e:"Влажная ткань — среда для бактерий, поэтому полотенца меняют и стирают."}
+];
+const PRODUCTS = [
+  {n:"Яйцо", p:15, c:"b"}, {n:"Творог", p:40, c:"b"}, {n:"Сыр", p:45, c:"b"}, {n:"Курица (готовая)", p:70, c:"b"},
+  {n:"Хлеб", p:10, c:"c"}, {n:"Овсяная каша", p:25, c:"c"}, {n:"Булочка", p:30, c:"c"}, {n:"Блины", p:35, c:"c"},
+  {n:"Яблоко", p:20, c:"v"}, {n:"Банан", p:25, c:"v"}, {n:"Огурец", p:15, c:"v"}, {n:"Морковь", p:10, c:"v"},
+  {n:"Чипсы", p:50, c:"x"}, {n:"Газировка", p:40, c:"x"}, {n:"Конфеты", p:35, c:"x"}
+];
+const STEPS = [
+  "Помыть руки, надеть фартук, подготовить продукты и инвентарь",
+  "Отрезать ломоть хлеба",
+  "Намазать хлеб тонким слоем масла или плавленого сыра",
+  "Выложить основную начинку: сыр, колбасу, яйцо, овощи",
+  "Украсить зеленью, долькой огурца или помидора",
+  "Выложить на тарелку с салфеткой и подать к столу"
+];
+const SRV = [
+  {n:"Тарелка", ic:"🍽", extra:false}, {n:"Вилка", ic:"🍴", extra:false}, {n:"Нож", ic:"🔪", extra:false},
+  {n:"Салфетка", ic:"🧻", extra:false}, {n:"Стакан для воды", ic:"🥛", extra:false},
+  {n:"Смартфон", ic:"📱", extra:true}, {n:"Наушники", ic:"🎧", extra:true}, {n:"Хозяйственная сумка", ic:"👜", extra:true}
+];
+const STATION_NAMES = ["Санитарная книжка","Полезная тарелка","Бутербродный цех","Зал и сервировка"];
+const STATION_ICONS = ["📋","🥗","🥪","🛎"];
+
+let state = freshState();
+function freshState(){
+  return {name:"", score:0, unlocked:0, done:[false,false,false,false],
+    q1:{i:0,right:0}, sel:new Set(), s3:{order:[], step:0, tries:0}, srvSel:new Set()};
+}
+function $(id){return document.getElementById(id)}
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function updateHeader(){
+  $("scoreVal").textContent = state.score;
+  const done = state.done.filter(Boolean).length;
+  $("barFill").style.width = (done/4*100)+"%";
+}
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function startGame(){
+  state = freshState();
+  state.name = $("teamName").value.trim() || "Без названия";
+  $("teamMap").textContent = state.name;
+  renderMap();
+  showScreen("screen-map");
+}
+function restart(){ showScreen("screen-start"); }
+function backToMap(){ renderMap(); showScreen("screen-map"); }
+function renderMap(){
+  updateHeader();
+  const g = $("mapGrid"); g.innerHTML="";
+  STATION_NAMES.forEach((n,i)=>{
+    const d = document.createElement("div");
+    d.className = "station" + (i<=state.unlocked ? " open":" locked") + (state.done[i]?" done":"");
+    let status = state.done[i] ? "✅ Пройдено" : (i<=state.unlocked ? "🔓 Доступно" : "🔒 Закрыто");
+    d.innerHTML = '<div class="ic">'+STATION_ICONS[i]+'</div><h3>Проверка '+(i+1)+'. '+n+'</h3>'+
+      '<p id="st'+i+'desc"></p><span class="status">'+status+'</span>';
+    const btn = document.createElement("button");
+    btn.className="btn"; btn.textContent = state.done[i] ? "Открыть снова" : "Приступить";
+    btn.disabled = i>state.unlocked;
+    btn.onclick = ()=>openStation(i);
+    d.appendChild(btn);
+    g.appendChild(d);
+  });
+  const descs = [
+    "6 вопросов о гигиене на кухне",
+    "Конструктор сбалансированного завтрака",
+    "Верная технологическая последовательность",
+    "Что должно быть на столе, а что — нет"
+  ];
+  descs.forEach((t,i)=>{ $("st"+i+"desc").textContent = t; });
+}
+function openStation(i){
+  updateHeader();
+  if(i===0){ initS1(); showScreen("screen-s1"); }
+  if(i===1){ initS2(); showScreen("screen-s2"); }
+  if(i===2){ initS3(); showScreen("screen-s3"); }
+  if(i===3){ initS4(); showScreen("screen-s4"); }
+}
+/* СТАНЦИЯ 1 */
+function initS1(){
+  state.q1 = {i:0,right:0};
+  $("q1box").style.display="block"; $("q1done").style.display="none";
+  $("q1fb").className="feedback"; $("q1next").style.display="none";
+  showQ1();
+}
+function showQ1(){
+  const q = S1Q[state.q1.i];
+  $("q1text").textContent = q.t;
+  $("q1fb").className="feedback"; $("q1next").style.display="none";
+}
+function ansS1(val){
+  const q = S1Q[state.q1.i];
+  const ok = (val===q.a);
+  const fb = $("q1fb");
+  fb.className = "feedback show " + (ok?"ok":"no");
+  fb.innerHTML = (ok?"Верно! ":"Не совсем. ") + q.e;
+  if(ok){ state.q1.right++; updateHeader(); }
+  $("q1next").style.display="inline-block";
+}
+function nextQ1(){
+  state.q1.i++;
+  if(state.q1.i < S1Q.length){ showQ1(); }
+  else {
+    const pts = state.q1.right;
+    state.score += pts; state.done[0]=true; state.unlocked=Math.max(state.unlocked,1);
+    $("q1score").textContent = pts;
+    $("q1box").style.display="none"; $("q1done").style.display="block";
+    updateHeader();
+    toast("Проверка 1 пройдена! Открыта станция «Полезная тарелка»");
+  }
+}
+/* СТАНЦИЯ 2 */
+function initS2(){
+  state.sel = new Set();
+  $("s2msg").className="result-msg"; $("s2done").style.display="none";
+  const g=$("prodGrid"); g.innerHTML="";
+  PRODUCTS.forEach(pr=>{
+    const el=document.createElement("div");
+    el.className="product"; el.id="pr_"+pr.n;
+    el.innerHTML='<div class="pn">'+pr.n+'</div><div class="pp">'+pr.p+' ₽</div>'+
+      '<span class="pc '+pr.c+'">'+({b:"белки",c:"углеводы",v:"овощи и фрукты",x:"пустые калории"})[pr.c]+'</span>';
+    el.onclick=()=>toggleProd(pr, el);
+    g.appendChild(el);
+  });
+  renderS2Panel();
+}
+function toggleProd(pr, el){
+  if(state.done[1]) return;
+  if(state.sel.has(pr.n)){ state.sel.delete(pr.n); el.classList.remove("sel"); }
+  else { state.sel.add(pr.n); el.classList.add("sel"); }
+  renderS2Panel();
+}
+function renderS2Panel(){
+  let sum=0, b=false,c=false,v=false, junk=false;
+  state.sel.forEach(n=>{
+    const pr=PRODUCTS.find(x=>x.n===n);
+    sum+=pr.p;
+    if(pr.c==="b")b=true; if(pr.c==="c")c=true; if(pr.c==="v")v=true; if(pr.c==="x")junk=true;
+  });
+  $("sumVal").textContent=sum;
+  setChip("chipB",b,"Белки"); setChip("chipC",c,"Углеводы"); setChip("chipV",v,"Овощи и фрукты");
+  const cnt=state.sel.size;
+  const cn=$("chipN");
+  cn.textContent="Продуктов: "+cnt+" из 4";
+  cn.className="chip"+(cnt>=4?" on":"");
+  return {sum,b,c,v,junk,cnt};
+}
+function setChip(id, on, label){
+  const el=$(id); el.textContent=label+(on?": есть":": нет");
+  el.className="chip"+(on?" on":"");
+}
+function checkS2(){
+  const s = renderS2Panel();
+  const m=$("s2msg");
+  if(s.junk){
+    m.className="result-msg show no";
+    m.textContent="В полезной тарелке оказались «пустые калории». Уберите их — такие продукты не дают организму строительного материала, только калории.";
+    return;
+  }
+  if(s.cnt<4){
+    m.className="result-msg show no";
+    m.textContent="Завтрак слишком скромный: нужно не меньше 4 продуктов. Подумайте, чего не хватает для полного обеда.";
+    return;
+  }
+  if(!s.b || !s.c || !s.v){
+    const miss=[]; if(!s.b)miss.push("белки"); if(!s.c)miss.push("углеводы"); if(!s.v)miss.push("овощи и фрукты");
+    m.className="result-msg show no";
+    m.textContent="Тарелка несбалансированная: не хватает группы — "+miss.join(", ")+". Дополните состав.";
+    return;
+  }
+  if(s.sum>150){
+    m.className="result-msg show no";
+    m.textContent="Стоимость завтрака превысила 150 ₽ — кафе разорится! Замените часть продуктов на более доступные.";
+    return;
+  }
+  m.className="result-msg show ok";
+  m.innerHTML="Идеальный завтрак! Есть белки, углеводы и витамины, укладываетесь в бюджет. Проверка пройдена: <b>+6 очков</b>.";
+  if(!state.done[1]){
+    state.score+=6; state.done[1]=true; state.unlocked=Math.max(state.unlocked,2);
+    toast("Проверка 2 пройдена! Открыт бутербродный цех");
+  }
+  updateHeader();
+  $("s2done").style.display="block";
+}
+/* СТАНЦИЯ 3 */
+function initS3(){
+  const pool=[...STEPS].sort(()=>Math.random()-0.5);
+  state.s3={order:[], step:0, tries:0};
+  $("s3done").style.display="none";
+  $("seqDone").innerHTML=""; $("triesVal").textContent="0";
+  const poolEl=$("seqPool"); poolEl.innerHTML="";
+  pool.forEach((txt,i)=>{
+    const el=document.createElement("div");
+    el.className="step"; el.id="step"+i;
+    el.innerHTML='<span class="num">'+(i+1)+'</span><span>'+txt+'</span>';
+    el.onclick=()=>clickStep(txt, el);
+    poolEl.appendChild(el);
+  });
+}
+function clickStep(txt, el){
+  if(state.done[2]) return;
+  if(txt===STEPS[state.s3.step]){
+    el.classList.add("right"); el.onclick=null;
+    el.querySelector(".num").textContent = String(state.s3.step+1);
+    $("seqDone").appendChild(el);
+    state.s3.step++;
+    if(state.s3.step===STEPS.length) finishS3();
+  } else {
+    el.classList.add("shake"); state.s3.tries++;
+    $("triesVal").textContent=state.s3.tries;
+    setTimeout(()=>el.classList.remove("shake"),450);
+    toast("Не тот шаг — подумайте о последовательности");
+  }
+}
+function finishS3(){
+  const pts = Math.max(0, 6 - state.s3.tries);
+  if(!state.done[2]){
+    state.score+=pts; state.done[2]=true; state.unlocked=Math.max(state.unlocked,3);
+  }
+  updateHeader();
+  $("s3done").style.display="block";
+  toast("Проверка 3 пройдена! Открыт зал и сервировка. Очки: +"+pts);
+}
+/* СТАНЦИЯ 4 */
+function initS4(){
+  state.srvSel=new Set();
+  $("s4msg").className="result-msg"; $("s4done").style.display="none";
+  const g=$("srvGrid"); g.innerHTML="";
+  SRV.forEach(it=>{
+    const el=document.createElement("div");
+    el.className="srv"; el.id="srv_"+it.n;
+    el.innerHTML='<div class="ic">'+it.ic+'</div><div>'+it.n+'</div>';
+    el.onclick=()=>{
+      if(state.done[3])return;
+      if(state.srvSel.has(it.n)){ state.srvSel.delete(it.n); el.classList.remove("mark"); }
+      else { state.srvSel.add(it.n); el.classList.add("mark"); }
+    };
+    g.appendChild(el);
+  });
+}
+function checkS4(){
+  let pts=0;
+  SRV.forEach(it=>{
+    const el=$("srv_"+it.n);
+    if(it.extra){
+      if(state.srvSel.has(it.n)){ pts+=2; el.classList.add("good"); }
+      else el.classList.add("wrong");
+    } else if(state.srvSel.has(it.n)){ el.classList.add("wrong"); pts-=1; }
+  });
+  pts=Math.max(0,pts);
+  const m=$("s4msg");
+  m.className="result-msg show ok";
+  m.innerHTML="Зал готов к приёму гостей! Телефон, наушники и хозяйственная сумка не место на обеденном столе. Очки: <b>+"+pts+"</b>.";
+  if(!state.done[3]){
+    state.score+=pts; state.done[3]=true; state.unlocked=4;
+  }
+  updateHeader();
+  $("s4done").style.display="block";
+  setTimeout(()=>{ renderFinal(); showScreen("screen-final"); }, 1400);
+}
+function renderFinal(){
+  updateHeader();
+  $("finScore").textContent=state.score;
+  let rank, text;
+  if(state.score>=22){ rank="Шеф-повар"; text="Блестящая смена! Вы прошли все проверки почти без ошибок и готовы открывать следующее кафе."; }
+  else if(state.score>=17){ rank="Су-шеф"; text="Отличная работа! Кухня почти безупречна, осталось подтянуть пару деталей."; }
+  else if(state.score>=11){ rank="Повар-стажёр"; text="Хорошее начало! Перечитайте пояснения к вопросам — и в следующий раз всё получится без ошибок."; }
+  else { rank="Ученик мойщика посуды"; text="Все великие повара начинали именно так. Пройдите квест ещё раз — и звание обязательно вырастет!"; }
+  $("finRank").textContent="Ваше звание: "+rank;
+  $("finText").textContent=text;
+}
+updateHeader();
+</script>
+</body>
+</html>
